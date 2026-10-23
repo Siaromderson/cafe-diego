@@ -1,52 +1,62 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { saveSetting } from "@/app/admin/actions";
+import { ChangedDot } from "./SettingsForm";
+import { tileCls } from "./ui";
 
 /**
- * Liga/desliga uma configuração booleana ("on"/"off") salvando na hora.
+ * Liga/desliga (controlado). Faz parte do formulário único da página: a
+ * mudança só vale depois de "Salvar alterações".
  * Usado, por ex., para ativar/desativar formas de pagamento no checkout.
  */
 export function ToggleField({
   settingKey,
   label,
   hint,
-  value,
+  checked,
+  onChange,
+  changed = false,
 }: {
   settingKey: string;
   label: string;
   hint?: string;
-  value: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  changed?: boolean;
 }) {
-  const [on, setOn] = useState(String(value ?? "on").toLowerCase() !== "off");
-  const [pending, start] = useTransition();
-
-  const toggle = () => {
-    const next = !on;
-    setOn(next);
-    start(() => saveSetting(settingKey, next ? "on" : "off"));
-  };
-
   return (
-    <div className="glass flex items-center justify-between gap-4 rounded-2xl p-5">
-      <div>
-        <p className="font-medium text-cream">{label}</p>
+    <div
+      id={`field-${settingKey}`}
+      className={`${tileCls} flex items-center justify-between gap-4 ${
+        changed ? "border-gold/30" : ""
+      }`}
+    >
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-cream">
+          {label}
+          <ChangedDot show={changed} />
+        </p>
         {hint && <p className="mt-0.5 text-xs text-cream/45">{hint}</p>}
+        <p
+          className={`mt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] ${
+            checked ? "text-gold" : "text-cream/35"
+          }`}
+        >
+          {checked ? "Ligado" : "Desligado"}
+        </p>
       </div>
       <button
         type="button"
         role="switch"
-        aria-checked={on}
+        aria-checked={checked}
         aria-label={label}
-        disabled={pending}
-        onClick={toggle}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
-          on ? "bg-gold/80" : "bg-white/15"
+        onClick={() => onChange(!checked)}
+        className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50 ${
+          checked ? "border-gold/60 bg-gold/80" : "border-white/10 bg-white/10"
         }`}
       >
         <span
-          className={`absolute top-1 h-5 w-5 rounded-full bg-coffee-2 shadow transition-all ${
-            on ? "left-6" : "left-1"
+          className={`absolute left-0.5 top-0.5 h-[18px] w-[18px] rounded-full shadow transition-transform duration-200 ${
+            checked ? "translate-x-5 bg-espresso" : "translate-x-0 bg-cream/70"
           }`}
         />
       </button>

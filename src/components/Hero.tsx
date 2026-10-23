@@ -6,92 +6,122 @@ import {
   type SiteContent,
 } from "@/lib/content";
 
+/**
+ * Abertura no estilo "Brilho do Sol": a logo recriada em camadas reais
+ * (public/marca, geradas por scripts/make-marca.mjs) ocupa a tela — a xícara
+ * com vapor subindo e um halo quente que pulsa, o letreiro logo abaixo — sobre
+ * a foto da mesa com grãos torrados. Depois, a promessa e as ações.
+ */
 export function Hero({ content = CONTENT_DEFAULTS }: { content?: SiteContent }) {
   const titleSize = HERO_TITLE_SIZE[content.heroTitleSize] ?? HERO_TITLE_SIZE.lg;
   const titleWeight =
     HERO_TITLE_WEIGHT[content.heroTitleWeight] ?? HERO_TITLE_WEIGHT.semibold;
   const subtitleSize =
     HERO_SUBTITLE_SIZE[content.heroSubtitleSize] ?? HERO_SUBTITLE_SIZE.md;
-  return (
-    <section className="relative overflow-hidden pt-40 pb-24 sm:pt-48">
-      {/* vapor / glow */}
-      <div className="pointer-events-none absolute left-1/2 top-10 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/10 blur-3xl" />
-      <div className="pointer-events-none absolute right-0 top-1/3 h-64 w-64 rounded-full bg-wine/20 blur-3xl" />
+  const stats = [
+    `${content.heroStat1Top} ${content.heroStat1Bottom}`,
+    `${content.heroStat2Top} ${content.heroStat2Bottom}`,
+    `${content.heroStat3Top} ${content.heroStat3Bottom}`,
+  ];
 
-      <div className="relative mx-auto max-w-5xl px-6 text-center">
+  return (
+    <section
+      data-fx-fundo="#140c07"
+      className="hero-abertura relative isolate flex min-h-[86svh] items-center overflow-hidden px-6 pb-16 pt-24 text-center sm:pt-28"
+    >
+      {/* foto da mesa com grãos — leve deriva com o ponteiro */}
+      <div className="pointer-events-none absolute inset-[-4%] -z-10" data-fx-mouse="-14">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/logo-transparent.png"
-          alt="Café do Feirante MS"
-          className="animate-float-up mx-auto mb-4 h-44 w-auto rounded-3xl drop-shadow-[0_10px_40px_rgba(160,30,30,0.35)] sm:h-60"
-          style={{
-            WebkitMaskImage:
-              "radial-gradient(ellipse 75% 75% at 50% 50%, #000 35%, transparent 92%)",
-            maskImage:
-              "radial-gradient(ellipse 75% 75% at 50% 50%, #000 35%, transparent 92%)",
-          }}
+          src="/fotos/abertura.jpg"
+          alt=""
+          className="hero-foto h-full w-full object-cover opacity-90"
         />
-        <p className="animate-float-up mb-5 inline-flex items-center gap-2 rounded-full border border-gold/25 bg-white/5 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.3em] text-gold backdrop-blur">
-          <span className="h-1.5 w-1.5 rounded-full bg-gold" />
-          {content.heroBadge}
-        </p>
+      </div>
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_50%_42%,rgba(20,12,7,0.35),rgba(20,12,7,0.7)_70%,#140c07)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-[#140c07]" />
+
+      <div className="relative mx-auto w-full max-w-4xl">
+        <div data-fx-mouse="8">
+          {/* símbolo: xícara com vapor e halo */}
+          <div
+            data-fx="surgir"
+            data-fx-duracao="1400"
+            className="hero-simbolo relative mx-auto w-[clamp(130px,12vw,180px)]"
+            aria-hidden="true"
+          >
+            <span className="hero-halo" />
+            <span className="hero-vapor hero-vapor--1" />
+            <span className="hero-vapor hero-vapor--2" />
+            <span className="hero-vapor hero-vapor--3" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/marca/xicara.png" alt="" className="relative w-full drop-shadow-[0_18px_40px_rgba(0,0,0,0.6)]" />
+          </div>
+
+          {/* letreiro da logo */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            data-fx="surgir"
+            data-fx-atraso="450"
+            data-fx-duracao="1300"
+            src="/marca/letreiro.png"
+            alt="Café do Feirante MS"
+            className="mx-auto -mt-2 w-[clamp(250px,30vw,420px)] drop-shadow-[0_10px_30px_rgba(0,0,0,0.65)]"
+          />
+          <p
+            data-fx="surgir"
+            data-fx-atraso="700"
+            className="mt-5 pl-[0.42em] text-[11px] font-semibold uppercase tracking-[0.42em] text-cream/75 sm:text-[13px]"
+          >
+            {content.heroBadge}
+          </p>
+        </div>
 
         <h1
-          className={`animate-float-up font-display ${titleSize} ${titleWeight} leading-[1.05] tracking-tight`}
-          style={{ animationDelay: "80ms" }}
+          className={`font-display mx-auto mt-6 max-w-3xl ${titleSize} ${titleWeight} leading-[1.04] tracking-tight text-cream`}
         >
-          {content.heroTitleTop}
-          <br />
-          <span className="gold-text">{content.heroTitleHighlight}</span>
+          <span data-fx="palavras" data-fx-atraso="900" className="block">
+            {content.heroTitleTop}
+          </span>
+          <span data-fx="subir" data-fx-atraso="1150" className="block italic text-gold">
+            {content.heroTitleHighlight}
+          </span>
         </h1>
 
         <p
-          className={`animate-float-up mx-auto mt-6 max-w-xl text-cream/70 ${subtitleSize}`}
-          style={{ animationDelay: "160ms" }}
+          data-fx="surgir"
+          data-fx-atraso="1300"
+          className={`mx-auto mt-4 max-w-xl leading-relaxed text-cream/70 ${subtitleSize}`}
         >
           {content.heroSubtitle}
         </p>
 
         <div
-          className="animate-float-up mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
-          style={{ animationDelay: "240ms" }}
+          data-fx="subir"
+          data-fx-atraso="1450"
+          className="mt-7 flex flex-col justify-center gap-3 sm:flex-row"
         >
           <a
             href="#produtos"
-            className="btn-gold rounded-full px-8 py-3.5 text-sm uppercase tracking-wide"
+            className="btn-gold rounded-full px-9 py-4 text-sm uppercase tracking-[0.08em]"
           >
             {content.heroCtaPrimary}
           </a>
           <a
             href="#entrega"
-            className="btn-ghost rounded-full px-8 py-3.5 text-sm uppercase tracking-wide"
+            className="btn-ghost rounded-full px-9 py-4 text-sm uppercase tracking-[0.08em]"
           >
             {content.heroCtaSecondary}
           </a>
         </div>
 
-        <div
-          className="animate-float-up mx-auto mt-14 grid max-w-2xl grid-cols-3 gap-4"
-          style={{ animationDelay: "320ms" }}
+        <p
+          data-fx="surgir"
+          data-fx-atraso="1600"
+          className="mt-10 text-[11px] font-semibold uppercase tracking-[0.24em] text-cream/50 sm:text-xs"
         >
-          {[
-            { k: content.heroStat1Top, v: content.heroStat1Bottom },
-            { k: content.heroStat2Top, v: content.heroStat2Bottom },
-            { k: content.heroStat3Top, v: content.heroStat3Bottom },
-          ].map((s) => (
-            <div
-              key={s.v}
-              className="glass flex flex-col items-center justify-center rounded-2xl px-3 py-5"
-            >
-              <div className="font-display text-xl font-semibold leading-tight gold-text text-balance sm:text-2xl">
-                {s.k}
-              </div>
-              <div className="mt-1.5 text-xs uppercase tracking-widest text-cream/60">
-                {s.v}
-              </div>
-            </div>
-          ))}
-        </div>
+          {stats.join("  ·  ")}
+        </p>
       </div>
     </section>
   );

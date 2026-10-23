@@ -7,7 +7,19 @@ import { T } from "@/lib/tables";
 import { hasUazapi } from "@/lib/env";
 import { sendTestToStore } from "@/lib/whatsapp";
 import { whatsappDisplay } from "@/lib/content-data";
-import { normalizePhone } from "@/lib/phone";
+import {
+  normalizePhone,
+  preparePhone,
+  isValidBrazilPhone,
+} from "@/lib/phone";
+import { externalUrl } from "@/lib/types";
+import { EDITABLE_SETTING_KEYS } from "@/lib/settings-keys";
+import { MANUAL_PAYMENTS } from "@/lib/order-origin";
+import {
+  PICKUP_KEY,
+  DELIVERY_KEY,
+  DELIVERY_QUOTE_KEY,
+} from "@/lib/shipping-city";
 
 const BUCKET = "produtos";
 
@@ -117,7 +129,15 @@ export async function deleteCustomer(opts: { phone?: string; email?: string }) {
   revalidatePath("/admin/entregues");
 }
 
-export type SaveProductState = { ok: boolean; error?: string } | null;
+export type SaveProductState =
+  | { ok: boolean; error?: string; warning?: string }
+  | null;
+
+/** Colunas novas cuja ausência no banco o painel precisa avisar (não some calado). */
+const COLUMN_HINT: Record<string, string> = {
+  mercadolivre_url:
+    "O link do Mercado Livre não foi salvo: rode supabase/add_mercadolivre.sql no Supabase e salve de novo.",
+};
 
 export async function saveProduct(
   _prev: SaveProductState,
@@ -166,13 +186,22 @@ export async function saveProduct(
     stock: Number(formData.get("stock") || 0),
     active: formData.get("active") === "on",
     sort: Number(formData.get("sort") || 0),
+    mercadolivre_url: externalUrl(String(formData.get("mercadolivre_url") || "")),
   };
+  const rawMl = String(formData.get("mercadolivre_url") || "").trim();
+  if (rawMl && !row.mercadolivre_url) {
+    return {
+      ok: false,
+      error: "O link do Mercado Livre não parece válido. Cole o endereço completo do anúncio.",
+    };
+  }
   // Grava no banco de forma resiliente: se o Postgres/PostgREST reclamar de
   // uma coluna que não existe (migração ainda não rodada — category, tier,
   // sweetness, etc.), removemos essa coluna e tentamos de novo. Assim o
   // cadastro funciona mesmo com o banco atrás do código. Outras falhas
   // (slug duplicado, constraint) voltam como mensagem legível para o painel.
   const data: Record<string, unknown> = { ...row };
+  const dropped: string[] = [];
   for (let attempt = 0; attempt < 12; attempt++) {
     const { error } = id
       ? await sb.from(T.products).update(data).eq("id", id)
@@ -181,12 +210,17 @@ export async function saveProduct(
     if (!error) {
       revalidatePath("/admin/produtos");
       revalidatePath("/");
-      return { ok: true };
+      const warning = dropped
+        .filter((c) => c in COLUMN_HINT && row[c as keyof typeof row])
+        .map((c) => COLUMN_HINT[c])
+        .join(" ");
+      return warning ? { ok: true, warning } : { ok: true };
     }
 
     const missing = missingColumnName(error);
     if (missing && missing in data) {
       delete data[missing];
+      dropped.push(missing);
       continue; // tenta de novo sem a coluna que o banco não conhece
     }
     return { ok: false, error: friendlyDbError(error) };
@@ -298,4 +332,247 @@ export async function saveSetting(key: string, value: string) {
   revalidatePath("/admin/config");
   revalidatePath("/admin/conteudo");
   revalidatePath("/"); // textos/contatos aparecem na loja
+}
+
+export type ActionResult = { ok: boolean; error?: string };
+
+/**
+ * Salva várias configurações de uma vez (botão único "Salvar alterações"
+ * das telas Conteúdo e Configurações). Só aceita chaves conhecidas.
+ */
+export async function saveSettings(
+  entries: Record<string, string>
+): Promise<ActionResult> {
+  if (!(await getIsAdmin())) {
+    return { ok: false, error: "Sua sessão expirou. Entre de novo no painel." };
+  }
+  const rows = Object.entries(entries ?? {})
+    .filter(([key]) => EDITABLE_SETTING_KEYS.has(key))
+    .map(([key, value]) => ({ key, value: String(value ?? "") }));
+  if (rows.length === 0) return { ok: true };
+
+  const sb = await getSupabaseServer();
+  const { error } = await sb.from(T.settings).upsert(rows);
+  if (error) {
+    console.error("[saveSettings]", error.message);
+    return {
+      ok: false,
+      error: "Não foi possível salvar agora. Confira a internet e tente de novo.",
+    };
+  }
+  revalidatePath("/");
+  revalidatePath("/historia");
+  revalidatePath("/admin/config");
+  revalidatePath("/admin/conteudo");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Pedido manual (WhatsApp, feira, Mercado Livre, balcão…)
+// ---------------------------------------------------------------------------
+
+export interface ManualOrderInput {
+  channel: string;
+  customer: { name: string; phone?: string; email?: string };
+  items: { productId: string; qty: number; unitPriceCents: number }[];
+  shipping: {
+    method: string; // pickup | delivery | delivery_quote
+    cents: number;
+    address?: {
+      cep?: string;
+      street?: string;
+      number?: string;
+      complement?: string;
+      district?: string;
+      city?: string;
+      reference?: string;
+    };
+  };
+  paymentMethod: string;
+  paid: boolean;
+  notes?: string;
+}
+
+const MAX_CENTS = 10_000_000; // R$ 100 mil — trava contra digitação errada
+
+/**
+ * Lança um pedido feito fora do site. Regra do estoque: o gatilho do banco
+ * só baixa o estoque quando o status MUDA para "pago" (AFTER UPDATE). Por
+ * isso o pedido entra como "aguardando", os itens são gravados e, se já foi
+ * pago, ele é atualizado para "pago" em seguida.
+ */
+export async function createManualOrder(
+  input: ManualOrderInput
+): Promise<ActionResult & { id?: string; warning?: string }> {
+  if (!(await getIsAdmin())) {
+    return { ok: false, error: "Sua sessão expirou. Entre de novo no painel." };
+  }
+
+  // ---- Validação ----
+  const name = String(input?.customer?.name ?? "").trim();
+  if (!name) return { ok: false, error: "Escreva o nome do cliente." };
+
+  const rawPhone = String(input.customer.phone ?? "").trim();
+  const phone = rawPhone ? preparePhone(rawPhone) : "";
+  if (rawPhone && !isValidBrazilPhone(phone)) {
+    return {
+      ok: false,
+      error: "O telefone parece incompleto. Digite com DDD, ex.: (67) 99999-0000 — ou deixe em branco.",
+    };
+  }
+  const email = String(input.customer.email ?? "").trim().toLowerCase();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: "O e-mail parece errado. Confira ou deixe em branco." };
+  }
+
+  const rawItems = (input.items ?? []).filter((i) => i && i.productId);
+  if (rawItems.length === 0) {
+    return { ok: false, error: "Adicione pelo menos um produto ao pedido." };
+  }
+  for (const i of rawItems) {
+    if (!Number.isFinite(i.qty) || Math.floor(i.qty) < 1) {
+      return { ok: false, error: "A quantidade de cada produto precisa ser 1 ou mais." };
+    }
+    if (
+      !Number.isFinite(i.unitPriceCents) ||
+      i.unitPriceCents < 0 ||
+      i.unitPriceCents > MAX_CENTS
+    ) {
+      return { ok: false, error: "Confira o preço dos produtos." };
+    }
+  }
+
+  const method = [PICKUP_KEY, DELIVERY_KEY, DELIVERY_QUOTE_KEY].includes(
+    input.shipping?.method
+  )
+    ? input.shipping.method
+    : PICKUP_KEY;
+  const pickup = method === PICKUP_KEY;
+  const shippingCents = pickup
+    ? 0
+    : Math.max(0, Math.round(Number(input.shipping?.cents) || 0));
+  if (shippingCents > MAX_CENTS) {
+    return { ok: false, error: "Confira o valor do frete." };
+  }
+
+  const a = input.shipping?.address ?? {};
+  const clean = (v?: string) => String(v ?? "").trim();
+  const address = pickup
+    ? null
+    : {
+        cep: clean(a.cep),
+        street: clean(a.street),
+        number: clean(a.number),
+        complement: clean(a.complement),
+        district: clean(a.district),
+        city: clean(a.city) || "Campo Grande",
+        reference: clean(a.reference),
+      };
+
+  const paymentMethod = MANUAL_PAYMENTS.some((p) => p.key === input.paymentMethod)
+    ? input.paymentMethod
+    : "outro";
+  const channel = String(input.channel ?? "").trim().slice(0, 60) || "Outro";
+  const notes = String(input.notes ?? "").trim().slice(0, 2000);
+
+  // ---- Produtos (nome atual do catálogo; preço pode ter sido ajustado) ----
+  const sb = getSupabaseAdmin();
+  const ids = [...new Set(rawItems.map((i) => i.productId))];
+  const { data: products, error: prodErr } = await sb
+    .from(T.products)
+    .select("id, name")
+    .in("id", ids);
+  if (prodErr) {
+    return { ok: false, error: "Não foi possível ler os produtos. Tente de novo." };
+  }
+  const byId = new Map((products ?? []).map((p) => [p.id as string, p.name as string]));
+  if (ids.some((id) => !byId.has(id))) {
+    return {
+      ok: false,
+      error: "Um dos produtos escolhidos não existe mais. Remova e escolha de novo.",
+    };
+  }
+
+  const lines = rawItems.map((i) => ({
+    product_id: i.productId,
+    name: byId.get(i.productId) ?? "Produto",
+    qty: Math.min(999, Math.floor(i.qty)),
+    unit_price_cents: Math.round(i.unitPriceCents),
+  }));
+  const subtotal = lines.reduce((n, l) => n + l.qty * l.unit_price_cents, 0);
+  const totalCents = subtotal + shippingCents;
+
+  // Cliente já cadastrado com esse WhatsApp? Vincula (aparece em "Minhas compras").
+  let customerId: string | null = null;
+  if (phone) {
+    const { data: existing } = await sb
+      .from(T.customers)
+      .select("id")
+      .eq("phone", phone)
+      .limit(1)
+      .maybeSingle();
+    if (existing?.id) customerId = existing.id;
+  }
+
+  // ---- Grava: pedido (aguardando) → itens → (pago) ----
+  const { data: order, error } = await sb
+    .from(T.orders)
+    .insert({
+      customer_id: customerId,
+      status: "pending",
+      source: "manual",
+      channel,
+      notes,
+      total_cents: totalCents,
+      shipping_cents: shippingCents,
+      shipping_method: method,
+      reference_id: `MN-${Date.now().toString(36).toUpperCase()}`,
+      customer_name: name,
+      customer_phone: phone,
+      customer_email: email,
+      address_json: address,
+      payment_method: paymentMethod,
+    })
+    .select("id")
+    .single();
+
+  if (error || !order) {
+    console.error("[createManualOrder] pedido:", error?.message);
+    const schema = error && missingColumnName(error);
+    return {
+      ok: false,
+      error: schema
+        ? "O banco ainda não tem os campos de pedido manual. Rode supabase/add_order_source.sql no Supabase."
+        : "Não foi possível salvar o pedido. Tente de novo.",
+    };
+  }
+
+  const { error: itemsErr } = await sb
+    .from(T.orderItems)
+    .insert(lines.map((l) => ({ ...l, order_id: order.id })));
+  if (itemsErr) {
+    console.error("[createManualOrder] itens:", itemsErr.message);
+    await sb.from(T.orders).delete().eq("id", order.id); // não deixa pedido sem itens
+    return { ok: false, error: "Não foi possível salvar os itens do pedido. Tente de novo." };
+  }
+
+  let warning: string | undefined;
+  if (input.paid) {
+    // Mudar para "pago" dispara a baixa de estoque no banco.
+    const { error: paidErr } = await sb
+      .from(T.orders)
+      .update({ status: "paid", paid_at: new Date().toISOString() })
+      .eq("id", order.id);
+    if (paidErr) {
+      console.error("[createManualOrder] pago:", paidErr.message);
+      warning =
+        "Pedido salvo, mas não deu para marcar como pago. Mude o status para “Pago” na lista.";
+    }
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/entregues");
+  revalidatePath("/admin/clientes");
+  revalidatePath("/admin/produtos"); // estoque mudou
+  return warning ? { ok: true, id: order.id, warning } : { ok: true, id: order.id };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Icon } from "./icons";
 
 type Result = { ok: boolean; message: string };
 
@@ -35,18 +36,23 @@ export function TestWhatsappButton({
         type="button"
         onClick={run}
         disabled={pending}
-        className="btn-gold rounded-full px-6 py-2.5 text-sm disabled:opacity-60"
+        className="btn-gold inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm disabled:opacity-60"
       >
+        <Icon name="message" className="h-4 w-4" />
         {pending ? "Enviando…" : "Enviar teste"}
       </button>
       {result && (
         <p
-          className={`text-right text-sm ${
+          role="status"
+          className={`flex max-w-xs items-start gap-1.5 text-right text-sm ${
             result.ok ? "text-gold" : "text-wine-bright"
           }`}
         >
-          {result.ok ? "✅ " : "⚠ "}
-          {result.message}
+          <Icon
+            name={result.ok ? "checkCircle" : "alert"}
+            className="mt-0.5 h-4 w-4"
+          />
+          <span>{result.message}</span>
         </p>
       )}
     </div>

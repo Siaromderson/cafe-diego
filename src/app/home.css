@@ -1,0 +1,160 @@
+/*
+ * Coreografia própria da home (fora do motor Sites Incríveis).
+ * O motor só alterna data-etapa / --progresso; aqui decidimos como cada
+ * etapa entra e como o índice e a régua reagem.
+ */
+
+/* ---------- Pico: Do grão à xícara ---------- */
+.roast-scene .fx-etapa {
+  transform: translateY(14px);
+  transition: opacity 0.5s ease, transform 0.7s var(--ease-out);
+}
+.roast-scene[data-etapa="1"] .fx-etapa:nth-of-type(1),
+.roast-scene[data-etapa="2"] .fx-etapa:nth-of-type(2),
+.roast-scene[data-etapa="3"] .fx-etapa:nth-of-type(3),
+.roast-scene[data-etapa="4"] .fx-etapa:nth-of-type(4) {
+  transform: none;
+}
+.roast-scene:not([data-etapa]) .fx-etapa:nth-of-type(1) {
+  opacity: 1;
+  transform: none;
+}
+
+/* índice: barras preenchem até a etapa atual; o nome da atual acende */
+.roast-index li > span:first-child {
+  transform-origin: left;
+  transition: background-color 0.4s ease;
+}
+.roast-index li > span:last-child {
+  transition: color 0.4s ease;
+}
+.roast-scene[data-etapa="1"] .roast-index li:nth-child(-n + 1) > span:first-child,
+.roast-scene[data-etapa="2"] .roast-index li:nth-child(-n + 2) > span:first-child,
+.roast-scene[data-etapa="3"] .roast-index li:nth-child(-n + 3) > span:first-child,
+.roast-scene[data-etapa="4"] .roast-index li:nth-child(-n + 4) > span:first-child {
+  background: var(--gold);
+}
+.roast-scene[data-etapa="1"] .roast-index li:nth-child(1) > span:last-child,
+.roast-scene[data-etapa="2"] .roast-index li:nth-child(2) > span:last-child,
+.roast-scene[data-etapa="3"] .roast-index li:nth-child(3) > span:last-child,
+.roast-scene[data-etapa="4"] .roast-index li:nth-child(4) > span:last-child {
+  color: var(--cream);
+}
+
+/* Fotos das etapas: a da etapa atual aparece e "assenta" (zoom lento) */
+.roast-scene .roast-foto {
+  opacity: 0;
+  transform: scale(1.08);
+  transition: opacity 0.8s ease, transform 1.6s var(--ease-out);
+}
+.roast-scene[data-etapa="1"] .roast-foto:nth-of-type(1),
+.roast-scene[data-etapa="2"] .roast-foto:nth-of-type(2),
+.roast-scene[data-etapa="3"] .roast-foto:nth-of-type(3),
+.roast-scene[data-etapa="4"] .roast-foto:nth-of-type(4) {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Régua de torra: enche com a rolagem e TRAVA na média (2/3), a torra da casa */
+.roast-fill {
+  transform: scaleX(calc(min(var(--progresso, 0) / 0.45, 1) * 0.667));
+}
+.roast-scene .roast-medium {
+  color: color-mix(
+    in srgb,
+    var(--gold) clamp(0%, calc((var(--progresso, 0) - 0.42) * 3000%), 100%),
+    rgba(243, 234, 219, 0.55)
+  );
+}
+
+/* ---------- Movimento reduzido: tudo legível, em lista ---------- */
+.fx-reduzido .roast-scene .roast-fotos {
+  height: 520px;
+}
+.fx-reduzido .roast-fill {
+  transform: scaleX(0.667);
+}
+.fx-reduzido .roast-scene .roast-medium {
+  color: var(--gold);
+}
+.fx-reduzido .roast-scene .fx-etapa {
+  transform: none;
+}
+.fx-reduzido .roast-index {
+  display: none;
+}
+.fx-reduzido .grind-rail {
+  gap: 16px;
+}
+
+/* ---------- Abertura: logo viva (estilo Brilho do Sol) ---------- */
+/* Foto de fundo respira bem devagar */
+.hero-foto {
+  animation: hero-respira 18s ease-in-out infinite alternate;
+}
+@keyframes hero-respira {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+/* Halo quente atrás da xícara: pulsa como os raios do sol na Brilho */
+.hero-halo {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 150%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(226, 150, 70, 0.38), rgba(200, 60, 30, 0.12) 55%, transparent);
+  animation: hero-pulsa 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes hero-pulsa {
+  0%, 100% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.86); }
+}
+
+/* Vapor: faixas desfocadas de luz que sobem e se dissolvem acima do grão */
+.hero-vapor {
+  position: absolute;
+  bottom: 62%;
+  width: 14%;
+  height: 70%;
+  border-radius: 9999px;
+  background: linear-gradient(to top, rgba(255, 244, 228, 0), rgba(255, 244, 228, 0.42) 45%, rgba(255, 244, 228, 0));
+  filter: blur(9px);
+  opacity: 0;
+  animation: hero-vapor 5.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.hero-vapor--1 { left: 36%; animation-delay: 0s; }
+.hero-vapor--2 { left: 46%; animation-delay: 1.8s; width: 11%; }
+.hero-vapor--3 { left: 55%; animation-delay: 3.6s; }
+@keyframes hero-vapor {
+  0% { opacity: 0; transform: translateY(18%) scaleY(0.6) skewX(0deg); }
+  30% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-55%) scaleY(1.15) skewX(-8deg); }
+}
+
+.fx-reduzido .hero-foto,
+.fx-reduzido .hero-halo,
+.fx-reduzido .hero-vapor {
+  animation: none;
+}
+.fx-reduzido .hero-vapor { opacity: 0.35; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-foto, .hero-halo, .hero-vapor { animation: none; }
+}
+
+/* ---------- Guia de moagem (celular): seta da dica "Arraste para o lado" ---------- */
+.grind-nudge {
+  animation: grind-nudge 1.4s ease-in-out infinite;
+}
+@keyframes grind-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grind-nudge { animation: none; }
+}

@@ -38,6 +38,7 @@ export interface SiteContent {
   contactAddress: string;
   footerCredit: string;
   whatsapp: string; // só números, com DDD/país
+  mercadolivreStore: string; // link da loja no Mercado Livre (opcional)
   // Tipografia (presets) do título e subtítulo do topo
   heroTitleSize: string; // "md" | "lg" | "xl"
   heroTitleWeight: string; // "normal" | "semibold" | "bold"
@@ -83,6 +84,7 @@ export const CONTENT_DEFAULTS: SiteContent = {
   contactAddress: "Rua Dr. Arthur Jorge 1602 · São Francisco",
   footerCredit: "Diego Ricardo Rodrigues · Campo Grande - MS",
   whatsapp: "5567992220619",
+  mercadolivreStore: "https://meli.la/1HTn7yg",
   heroTitleSize: "lg",
   heroTitleWeight: "semibold",
   heroSubtitleSize: "md",
@@ -138,6 +140,7 @@ export const KEYS: Record<string, keyof SiteContent> = {
   content_contact_address: "contactAddress",
   content_footer_credit: "footerCredit",
   whatsapp: "whatsapp",
+  mercadolivre_store: "mercadolivreStore",
   content_hero_title_size: "heroTitleSize",
   content_hero_title_weight: "heroTitleWeight",
   content_hero_subtitle_size: "heroSubtitleSize",
@@ -311,6 +314,11 @@ export const CONTENT_GROUPS: ContentGroupDef[] = [
         hint: "Ex: 5567992220619 — usado no rodapé e no checkout",
       },
       { key: "content_contact_instagram", label: "Instagram (@usuário)" },
+      {
+        key: "mercadolivre_store",
+        label: "Loja no Mercado Livre (link)",
+        hint: "Opcional. Ex: https://www.mercadolivre.com.br/pagina/sualoja — aparece no rodapé e no fim da página",
+      },
       { key: "content_contact_address", label: "Endereço / ponto de venda" },
       { key: "content_footer_credit", label: "Crédito (rodapé, embaixo)" },
     ],

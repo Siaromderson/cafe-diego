@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Inter, Great_Vibes } from "next/font/google";
+import { Cormorant_Garamond, Instrument_Sans, Great_Vibes } from "next/font/google";
 import "./globals.css";
 import { PageView } from "@/components/PageView";
 
@@ -17,7 +17,7 @@ const display = Cormorant_Garamond({
   display: "swap",
 });
 
-const body = Inter({
+const body = Instrument_Sans({
   variable: "--font-body",
   subsets: ["latin"],
   display: "swap",

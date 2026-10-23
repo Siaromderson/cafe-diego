@@ -1,6 +1,7 @@
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { T } from "@/lib/tables";
 import { HelpButton } from "@/components/admin/HelpButton";
+import { PageHeader } from "@/components/admin/PageHeader";
 import { ContentEditor } from "@/components/admin/ContentEditor";
 import { CONTENT_DEFAULTS, CONTENT_KEYS, KEYS } from "@/lib/content";
 
@@ -24,21 +25,27 @@ export default async function AdminConteudo() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-2">
-        <h1 className="font-display text-2xl text-cream">Conteúdo do site</h1>
-        <HelpButton title="Editar os textos da página">
-          <p>
-            Mude os textos da loja: topo (hero), história, rodapé e contatos. A{" "}
-            <strong>prévia ao lado</strong> (ou embaixo, no celular) atualiza
-            enquanto você digita.
-          </p>
-          <p>
-            Cada campo só passa a valer na loja depois de clicar em{" "}
-            <strong>Salvar</strong>.
-          </p>
-        </HelpButton>
-      </div>
+    <div>
+      <PageHeader
+        title="Conteúdo do site"
+        description="Textos da loja — topo, história, entrega, rodapé e contatos."
+        help={
+          <HelpButton title="Editar os textos da página">
+            <p>
+              Mude os textos da loja: topo, história, entrega, rodapé e
+              contatos. A <strong>prévia ao lado</strong> (ou no botão{" "}
+              <strong>Prévia</strong>, em telas menores) atualiza enquanto você
+              digita.
+            </p>
+            <p>
+              Pode mudar quantos campos quiser. Quando terminar, clique em{" "}
+              <strong>Salvar alterações</strong> na barra que aparece embaixo —
+              só aí as mudanças vão para o site. Se se arrepender, use{" "}
+              <strong>Descartar</strong>.
+            </p>
+          </HelpButton>
+        }
+      />
 
       <ContentEditor initial={initial} />
     </div>

@@ -1,22 +1,31 @@
 @import "tailwindcss";
 
+/*
+ * Café do Feirante MS — "torrefação noturna"
+ * Papéis: fundo (espresso) · superfície (vidro) · tinta (cream) ·
+ * tinta suave (cream/60) · UM acento (gold). Vinho e âmbar ficam para
+ * estados (alerta, status) — nunca como segundo acento de marca.
+ */
 :root {
-  /* Paleta da marca — xícara vermelha + "MS" âmbar + creme da logo */
-  --espresso: #1c1008;
-  --coffee: #24140b;
-  --coffee-2: #341e11;
+  --espresso: #140c07;     /* fundo */
+  --coffee: #1c120b;
+  --coffee-2: #2a1b11;
+  --roast: #0d0805;        /* fundo do pico (luz baixa) */
+  --oxblood: #1d0b08;      /* fundo do fechamento */
   --crema: #c9a96a;
-  --gold: #e7c987;
-  --gold-soft: #d9b777;
-  --amber: #d98a3d;        /* tom do "MS" da logo */
+  --gold: #e2c07f;         /* o acento */
+  --gold-soft: #cfae6f;
+  --amber: #d98a3d;
   --amber-bright: #ea9a3e;
-  --wine: #7a1410;         /* sombra da xícara */
-  --wine-bright: #cf2b22;  /* vermelho vivo da xícara */
+  --wine: #7a1410;
+  --wine-bright: #d8473b;
   --red-glow: #e23b2c;
-  --cream: #f5ecd9;
+  --cream: #f3eadb;        /* tinta */
 
   --background: var(--espresso);
   --foreground: var(--cream);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -25,8 +34,10 @@
   --color-espresso: var(--espresso);
   --color-coffee: var(--coffee);
   --color-coffee-2: var(--coffee-2);
+  --color-roast: var(--roast);
   --color-crema: var(--crema);
   --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
   --color-amber: var(--amber);
   --color-amber-bright: var(--amber-bright);
   --color-wine: var(--wine);
@@ -43,20 +54,48 @@
 
 html {
   scroll-behavior: smooth;
+  background: var(--espresso);
+  /* corta o que fica fora da tela na horizontal (ex.: gaveta do carrinho
+     escondida à direita) sem criar contêiner de rolagem — sticky continua ok */
+  overflow-x: clip;
 }
 
 body {
-  background:
-    radial-gradient(1200px 600px at 80% -10%, rgba(217, 138, 61, 0.16), transparent 60%),
-    radial-gradient(900px 500px at 0% 20%, rgba(207, 43, 34, 0.15), transparent 55%),
-    linear-gradient(180deg, #20130a 0%, #2c1a10 45%, #1c1008 100%);
-  background-attachment: fixed;
+  background: var(--espresso);
   color: var(--foreground);
   font-family: var(--font-body), system-ui, sans-serif;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
+/* Luz ambiente fixa: dá ao vidro algo quente para desfocar. Fica por cima da
+   cor de fundo do body (que pode "viajar" entre cenas) e atrás do conteúdo. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 32% at 82% 8%, rgba(217, 138, 61, 0.16), transparent 70%),
+    radial-gradient(34% 30% at 6% 38%, rgba(160, 40, 28, 0.13), transparent 70%),
+    radial-gradient(40% 34% at 70% 92%, rgba(226, 192, 127, 0.07), transparent 70%);
+}
+/* Grão de filme sutil — tira a cara de "tela lisa". */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Classes de componente ficam em @layer components para que utilitários do
+   Tailwind (absolute, bg-*, etc.) possam sobrescrevê-las. */
+@layer components {
 .font-display {
   font-family: var(--font-display), Georgia, serif;
 }
@@ -65,101 +104,128 @@ body {
   font-family: var(--font-script), "Brush Script MT", cursive;
 }
 
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rótulo pequeno em caixa alta */
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--gold) 85%, transparent);
+}
+
 /* ---------- Glassmorphism ---------- */
 .glass {
-  background: linear-gradient(
-    135deg,
-    rgba(245, 236, 217, 0.07),
-    rgba(245, 236, 217, 0.02)
-  );
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(231, 201, 135, 0.16);
+  background:
+    linear-gradient(160deg, rgba(255, 246, 230, 0.085), rgba(255, 246, 230, 0.025) 55%),
+    rgba(28, 18, 11, 0.35);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 236, 205, 0.11);
   box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 24px 60px -28px rgba(0, 0, 0, 0.75);
 }
 
 .glass-strong {
-  background: linear-gradient(
-    135deg,
-    rgba(20, 12, 6, 0.72),
-    rgba(20, 12, 6, 0.55)
-  );
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid rgba(231, 201, 135, 0.18);
+  background:
+    linear-gradient(160deg, rgba(255, 246, 230, 0.06), rgba(255, 246, 230, 0.015)),
+    rgba(18, 11, 7, 0.72);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 236, 205, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
+/* Vidro mais fino, para chips e campos */
+.glass-soft {
+  background: rgba(255, 246, 230, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 236, 205, 0.1);
+}
+
+/* Moldura interna de rótulo (fio dourado recuado) — o toque "embalagem". */
+.frame {
+  outline: 1px solid rgba(226, 192, 127, 0.1);
+  outline-offset: -7px;
+}
+
+/* Destaque dourado — cor sólida (sem texto em degradê). Mantém o nome antigo
+   porque é usado no painel e na loja. */
 .gold-text {
-  background: linear-gradient(180deg, #f3dca5 0%, #e7c987 40%, #c9a96a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--gold);
 }
 
 .gold-hairline {
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(231, 201, 135, 0.6),
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, rgba(226, 192, 127, 0.5), transparent);
 }
 
+/* ---------- Botões ---------- */
 .btn-gold {
-  background: linear-gradient(180deg, #efd49a, #d9b777 60%, #c19a55);
-  color: #2a1810;
+  background: var(--gold);
+  color: #20140b;
   font-weight: 600;
   letter-spacing: 0.02em;
-  box-shadow: 0 6px 20px rgba(217, 183, 119, 0.28);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 10px 24px -12px rgba(0, 0, 0, 0.8);
+  transition: transform 0.2s var(--ease-out), background-color 0.2s ease, box-shadow 0.2s ease;
 }
 .btn-gold:hover {
+  background: #ecd09a;
   transform: translateY(-1px);
-  box-shadow: 0 10px 28px rgba(217, 183, 119, 0.4);
-  filter: brightness(1.05);
+}
+.btn-gold:active {
+  transform: translateY(0);
 }
 
 .btn-ghost {
-  border: 1px solid rgba(231, 201, 135, 0.4);
+  border: 1px solid rgba(226, 192, 127, 0.35);
   color: var(--gold);
-  transition: background 0.18s ease, border-color 0.18s ease;
+  background: rgba(255, 246, 230, 0.03);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 .btn-ghost:hover {
-  background: rgba(231, 201, 135, 0.08);
-  border-color: rgba(231, 201, 135, 0.7);
+  background: rgba(226, 192, 127, 0.1);
+  border-color: rgba(226, 192, 127, 0.65);
+}
+
+.btn-red {
+  background: var(--wine-bright);
+  color: #fff5ef;
+  font-weight: 600;
+  transition: transform 0.2s var(--ease-out), filter 0.2s ease;
+}
+.btn-red:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+/* Foco visível e consistente (teclado) */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 /* ---------- Painel admin ---------- */
 .card-hover {
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease, border-color 0.25s ease;
 }
 .card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(231, 201, 135, 0.35);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+  border-color: rgba(226, 192, 127, 0.28);
 }
 
 .amber-text {
-  background: linear-gradient(180deg, #f0b06a 0%, #d98a3d 60%, #b96f2a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--amber);
 }
-
-.btn-red {
-  background: linear-gradient(180deg, #e23b2c, #cf2b22 60%, #a81f18);
-  color: #fff5ef;
-  font-weight: 600;
-  box-shadow: 0 6px 20px rgba(207, 43, 34, 0.3);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
-}
-.btn-red:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 28px rgba(207, 43, 34, 0.45);
-  filter: brightness(1.06);
 }
 
 @keyframes pop-in {
@@ -167,7 +233,7 @@ body {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .animate-pop-in {
-  animation: pop-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pop-in 0.18s var(--ease-out) both;
 }
 
 @keyframes grow-bar {
@@ -180,17 +246,34 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-float-up {
-  animation: float-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: float-up 0.7s var(--ease-out) both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-in,
+  .animate-float-up {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 ::selection {
-  background: rgba(231, 201, 135, 0.3);
+  background: rgba(226, 192, 127, 0.3);
   color: #fff;
 }
 
-::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: #1c1008; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--espresso); }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(#cf2b22, #2a1810);
+  background: #3a271a;
   border-radius: 8px;
+  border: 2px solid var(--espresso);
 }
+::-webkit-scrollbar-thumb:hover { background: #4d3423; }

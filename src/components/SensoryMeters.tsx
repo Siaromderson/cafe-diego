@@ -1,32 +1,58 @@
 import { SENSORY_ATTRS, type Product } from "@/lib/types";
 
-/** Uma linha de bolinhas (0 a 5) para um atributo sensorial. */
-export function Meter({ label, value }: { label: string; value: number }) {
-  const v = Math.max(0, Math.min(5, value || 0));
+/**
+ * Perfil sensorial em formato de ficha de prova: nome do atributo, nota em
+ * serifa e uma régua dourada fina (CSS puro — sem bolinhas, sem SVG).
+ */
+
+const clamp5 = (v: number) => Math.max(0, Math.min(5, Number(v) || 0));
+
+/** Lista de réguas a partir de valores soltos (usada também na prévia do painel). */
+export function SensoryBars({
+  values,
+  columns = 1,
+}: {
+  values: number[];
+  columns?: 1 | 2;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3 text-xs">
-      <span className="uppercase tracking-widest text-cream/55">{label}</span>
-      <span className="flex gap-1" aria-label={`${label}: ${v} de 5`}>
-        {Array.from({ length: 5 }).map((_, i) => (
-          <span
-            key={i}
-            className={`h-1.5 w-1.5 rounded-full ${
-              i < v ? "bg-gold" : "bg-white/12"
-            }`}
-          />
-        ))}
-      </span>
-    </div>
+    <dl className={columns === 2 ? "grid grid-cols-2 gap-x-6 gap-y-3" : "space-y-2.5"}>
+      {SENSORY_ATTRS.map(({ key, label }, i) => {
+        const v = clamp5(values[i]);
+        return (
+          <div key={key}>
+            <div className="flex items-baseline justify-between text-[13px]">
+              <dt className="text-cream/70">{label}</dt>
+              <dd className="font-display text-base leading-none text-cream [font-variant-numeric:lining-nums_tabular-nums]">
+                {v}
+                <span className="text-xs text-cream/35">/5</span>
+              </dd>
+            </div>
+            <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-cream/10" aria-hidden="true">
+              <div
+                className="h-full origin-left rounded-full bg-gradient-to-r from-gold/60 to-gold"
+                style={{ transform: `scaleX(${v / 5})` }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 
-/** As 6 classificações da embalagem: Corpo, Doçura, Amargor, Acidez, Aroma, Retrogosto. */
-export function SensoryMeters({ product }: { product: Product }) {
+export function SensoryMeters({
+  product,
+  large = false,
+}: {
+  product: Product;
+  large?: boolean;
+}) {
+  const values = SENSORY_ATTRS.map(({ key }) => clamp5(product[key] as number));
   return (
-    <div className="space-y-2">
-      {SENSORY_ATTRS.map(({ key, label }) => (
-        <Meter key={key} label={label} value={product[key] as number} />
-      ))}
+    <div>
+      <p className="eyebrow mb-3">Perfil sensorial</p>
+      <SensoryBars values={values} columns={large ? 2 : 2} />
     </div>
   );
 }

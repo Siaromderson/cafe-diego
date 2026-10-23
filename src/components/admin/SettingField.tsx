@@ -1,100 +1,126 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { saveSetting } from "@/app/admin/actions";
+import type { ReactNode } from "react";
+import { ChangedDot } from "./SettingsForm";
+import { SelectBox, hintCls, inputCls, labelCls } from "./ui";
 
+/**
+ * Campo de um formulário de configurações (controlado). Não salva sozinho:
+ * quem salva é a barra "Salvar alterações" da página (ver SettingsForm).
+ */
 export function SettingField({
   settingKey,
   label,
   value,
+  onChange,
   hint,
   multiline = false,
+  rows = 4,
   options,
+  changed = false,
+  error,
+  prefix,
+  suffix,
+  placeholder,
+  inputMode,
+  className = "",
 }: {
   settingKey: string;
-  label: string;
+  label: ReactNode;
   value: string;
-  hint?: string;
+  onChange: (v: string) => void;
+  hint?: ReactNode;
   multiline?: boolean;
+  rows?: number;
   /** Quando definido, vira um seletor (em vez de campo de texto). */
   options?: { value: string; label: string }[];
+  /** Mostra a marquinha dourada de "alterado". */
+  changed?: boolean;
+  error?: string;
+  /** Texto fixo antes/depois do campo (ex.: "R$", "%"). */
+  prefix?: string;
+  suffix?: string;
+  placeholder?: string;
+  inputMode?: "text" | "decimal" | "numeric" | "tel" | "url" | "email";
+  className?: string;
 }) {
-  const [v, setV] = useState(value);
-  const [pending, start] = useTransition();
-  const [saved, setSaved] = useState(false);
-
-  const onChange = (val: string) => {
-    setV(val);
-    setSaved(false);
-  };
-
-  const save = () =>
-    start(async () => {
-      await saveSetting(settingKey, v);
-      setSaved(true);
-    });
-
-  const fieldClass =
-    "w-full rounded-lg border border-white/12 bg-white/5 px-3 py-2 text-sm text-cream outline-none focus:border-gold/60";
+  const id = `field-${settingKey}`;
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
+  const ring = error
+    ? "border-wine-bright/60 focus:border-wine-bright/70 focus:ring-wine-bright/20"
+    : changed
+      ? "border-gold/35"
+      : "";
 
   return (
-    <div className="glass rounded-2xl p-5">
-      <label className="text-xs uppercase tracking-widest text-cream/55">
+    <div className={`min-w-0 ${className}`}>
+      <label htmlFor={id} className={labelCls}>
         {label}
+        <ChangedDot show={changed} />
       </label>
-      {hint && <p className="mt-1 text-xs text-cream/40">{hint}</p>}
+
       {options ? (
-        <div className="mt-2 flex gap-2">
-          <select
-            value={v}
-            onChange={(e) => onChange(e.target.value)}
-            className={`${fieldClass} appearance-none`}
-          >
-            {options.map((o) => (
-              <option key={o.value} value={o.value} className="bg-coffee-2">
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={save}
-            disabled={pending}
-            className="btn-gold rounded-lg px-4 py-2 text-sm disabled:opacity-60"
-          >
-            {pending ? "…" : saved ? "✓" : "Salvar"}
-          </button>
-        </div>
+        <SelectBox
+          id={id}
+          value={value}
+          aria-describedby={describedBy}
+          onChange={(e) => onChange(e.target.value)}
+          className={ring}
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </SelectBox>
       ) : multiline ? (
-        <div className="mt-2 space-y-2">
-          <textarea
-            value={v}
-            onChange={(e) => onChange(e.target.value)}
-            rows={4}
-            className={`${fieldClass} resize-y leading-relaxed`}
-          />
-          <button
-            onClick={save}
-            disabled={pending}
-            className="btn-gold w-full rounded-lg px-4 py-2 text-sm disabled:opacity-60"
-          >
-            {pending ? "Salvando…" : saved ? "✓ Salvo" : "Salvar"}
-          </button>
-        </div>
+        <textarea
+          id={id}
+          value={value}
+          rows={rows}
+          placeholder={placeholder}
+          aria-describedby={describedBy}
+          aria-invalid={Boolean(error)}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${inputCls} resize-y leading-relaxed ${ring}`}
+        />
       ) : (
-        <div className="mt-2 flex gap-2">
+        <div className="relative">
+          {prefix && (
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-cream/40">
+              {prefix}
+            </span>
+          )}
           <input
-            value={v}
+            id={id}
+            value={value}
+            placeholder={placeholder}
+            inputMode={inputMode}
+            aria-describedby={describedBy}
+            aria-invalid={Boolean(error)}
             onChange={(e) => onChange(e.target.value)}
-            className={fieldClass}
+            className={`${inputCls} ${prefix ? "pl-10" : ""} ${
+              suffix ? "pr-10" : ""
+            } ${inputMode === "decimal" || inputMode === "numeric" || inputMode === "tel" ? "tabular-nums" : ""} ${ring}`}
           />
-          <button
-            onClick={save}
-            disabled={pending}
-            className="btn-gold rounded-lg px-4 py-2 text-sm disabled:opacity-60"
-          >
-            {pending ? "…" : saved ? "✓" : "Salvar"}
-          </button>
+          {suffix && (
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-cream/40">
+              {suffix}
+            </span>
+          )}
         </div>
+      )}
+
+      {error ? (
+        <p id={`${id}-error`} className="mt-1.5 text-xs text-wine-bright">
+          {error}
+        </p>
+      ) : (
+        hint && (
+          <p id={`${id}-hint`} className={hintCls}>
+            {hint}
+          </p>
+        )
       )}
     </div>
   );

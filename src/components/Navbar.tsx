@@ -10,7 +10,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 const LINKS = [
   { href: "/#produtos", label: "Produtos" },
   { href: "/#moagem", label: "Moagem" },
-  { href: "/#historia", label: "A História" },
+  { href: "/historia", label: "A História" },
   { href: "/#entrega", label: "Entrega" },
 ];
 

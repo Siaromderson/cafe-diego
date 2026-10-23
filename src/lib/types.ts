@@ -31,6 +31,8 @@ export interface Product {
   stock?: number;
   sort?: number;
   active: boolean;
+  /** Link do anúncio deste produto no Mercado Livre (opcional). */
+  mercadolivre_url?: string | null;
 }
 
 export interface CartLine {
@@ -75,6 +77,22 @@ export const productImages = (p: Product): string[] => {
   // remove duplicadas mantendo a ordem
   return Array.from(new Set(all));
 };
+
+/**
+ * Normaliza um link externo digitado no painel: aceita só http(s), completa o
+ * "https://" quando falta e devolve "" para valores inválidos.
+ */
+export function externalUrl(raw: string | null | undefined): string {
+  const v = String(raw ?? "").trim();
+  if (!v) return "";
+  const withProto = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+  try {
+    const u = new URL(withProto);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : "";
+  } catch {
+    return "";
+  }
+}
 
 export const BRL = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", {

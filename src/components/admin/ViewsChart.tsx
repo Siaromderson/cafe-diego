@@ -1,164 +1,151 @@
 "use client";
 
 import type { ViewsChartMeta } from "@/lib/views-chart";
+import { Icon } from "./icons";
+import { labelVisibility, tipAlign } from "./SalesChart";
 
-const W = 800;
-const H = 220;
-const PAD = { top: 24, right: 20, bottom: 36, left: 20 };
+/** Fração da altura usada pelo pico (deixa respiro no topo). */
+const HEADROOM = 0.9;
 
 /**
- * Gráfico de linhas de visitas ao site (SVG).
+ * Gráfico de linha de visitas ao site.
+ * A linha/área é um SVG esticado (escala livre); pontos, eixos e balões são
+ * HTML por cima — assim o texto fica legível em qualquer largura.
  * Segue o filtro de data do painel (hora para hoje/ontem, dia para os demais).
  */
 export function ViewsChart({ meta }: { meta: ViewsChartMeta }) {
   const { points, total, granularity, subtitle } = meta;
+  const n = points.length;
   const max = Math.max(1, ...points.map((d) => d.views));
-  const chartW = W - PAD.left - PAD.right;
-  const chartH = H - PAD.top - PAD.bottom;
-  const baseY = PAD.top + chartH;
 
   const coords = points.map((p, i) => ({
     ...p,
-    x:
-      PAD.left +
-      (points.length <= 1 ? chartW / 2 : (i / (points.length - 1)) * chartW),
-    y: PAD.top + chartH - (p.views / max) * chartH,
+    x: n <= 1 ? 50 : (i / (n - 1)) * 100,
+    y: 100 - (p.views / max) * HEADROOM * 100,
   }));
 
   const linePath = coords
-    .map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+    .map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(2)} ${c.y.toFixed(2)}`)
     .join(" ");
-
   const areaPath =
     coords.length > 0
-      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${baseY} L ${coords[0].x.toFixed(1)} ${baseY} Z`
+      ? `${linePath} L ${coords[coords.length - 1].x.toFixed(2)} 100 L ${coords[0].x.toFixed(2)} 100 Z`
       : "";
 
   return (
-    <div className="glass card-hover rounded-2xl p-5">
-      <div className="flex items-end justify-between gap-4">
+    <div className="glass min-w-0 rounded-2xl p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-widest text-cream/55">
-            Visitas ao site — {subtitle}
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-cream/55">
+            <Icon name="chart" className="h-4 w-4 text-gold" />
+            Visitas ao site
           </p>
-          <p className="font-display mt-1 text-2xl font-semibold gold-text">
+          <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-cream">
             {total.toLocaleString("pt-BR")}
           </p>
         </div>
-        <span className="text-right text-xs text-cream/45">
-          {granularity === "hour"
-            ? "linha por hora (horário de Cuiabá)"
-            : "linha por dia (horário de Cuiabá)"}
-        </span>
+        <div className="text-right text-xs text-cream/50">
+          <p>{subtitle}</p>
+          <p className="mt-0.5">
+            {granularity === "hour" ? "por hora" : "por dia"} · horário de
+            Cuiabá
+          </p>
+        </div>
       </div>
 
-      <div className="mt-4 w-full overflow-x-auto">
+      {/* Área do gráfico */}
+      <div
+        className="relative mt-6 h-44 ml-10 sm:h-48"
+        role="img"
+        aria-label={`Gráfico de visitas: ${total} no período`}
+      >
+        {/* grade */}
+        {[1, 0.5, 0].map((t) => (
+          <div
+            key={t}
+            className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/[0.07]"
+            style={{ bottom: `${t * HEADROOM * 100}%` }}
+          >
+            <span className="absolute right-full top-0 mr-2 -translate-y-1/2 whitespace-nowrap text-[10px] tabular-nums text-cream/40">
+              {Math.round(max * t).toLocaleString("pt-BR")}
+            </span>
+          </div>
+        ))}
+
         <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="h-52 w-full min-w-[280px]"
-          preserveAspectRatio="xMidYMid meet"
-          role="img"
-          aria-label={`Gráfico de visitas: ${total} no período`}
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full overflow-visible"
+          aria-hidden="true"
         >
-          {/* grade horizontal */}
-          {[0, 0.25, 0.5, 0.75, 1].map((t) => {
-            const y = PAD.top + chartH * (1 - t);
-            const val = Math.round(max * t);
-            return (
-              <g key={t}>
-                <line
-                  x1={PAD.left}
-                  y1={y}
-                  x2={W - PAD.right}
-                  y2={y}
-                  stroke="rgba(245,236,217,0.08)"
-                  strokeWidth={1}
-                />
-                {t > 0 && (
-                  <text
-                    x={PAD.left - 6}
-                    y={y + 4}
-                    textAnchor="end"
-                    className="fill-cream/35 text-[10px]"
-                  >
-                    {val}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-
-          {/* linha base */}
-          <line
-            x1={PAD.left}
-            y1={baseY}
-            x2={W - PAD.right}
-            y2={baseY}
-            stroke="rgba(245,236,217,0.2)"
-            strokeWidth={1}
-          />
-
-          {/* área sob a linha */}
-          {areaPath && (
-            <path
-              d={areaPath}
-              fill="url(#views-area-gradient)"
-              opacity={0.35}
-            />
-          )}
-
-          {/* linha */}
+          <defs>
+            <linearGradient id="views-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--gold)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--gold)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {areaPath && <path d={areaPath} fill="url(#views-area)" />}
           {linePath && (
             <path
               d={linePath}
               fill="none"
-              stroke="url(#views-line-gradient)"
-              strokeWidth={2.5}
+              stroke="var(--gold)"
+              strokeWidth={2}
               strokeLinecap="round"
               strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
             />
           )}
-
-          {/* pontos */}
-          {coords.map((c, i) => (
-            <g key={`${c.label}-${i}`}>
-              <circle
-                cx={c.x}
-                cy={c.y}
-                r={c.views > 0 ? 4 : 2.5}
-                fill={c.views > 0 ? "#7eb8e8" : "rgba(245,236,217,0.15)"}
-                stroke={c.views > 0 ? "#c8e6ff" : "transparent"}
-                strokeWidth={1.5}
-              >
-                <title>
-                  {c.label}: {c.views.toLocaleString("pt-BR")} visita(s)
-                </title>
-              </circle>
-              {(granularity === "day" ||
-                (granularity === "hour" && i % 2 === 0)) && (
-                <text
-                  x={c.x}
-                  y={H - 10}
-                  textAnchor="middle"
-                  className="fill-cream/45 text-[10px]"
-                >
-                  {c.label}
-                </text>
-              )}
-            </g>
-          ))}
-
-          <defs>
-            <linearGradient id="views-line-gradient" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#7eb8e8" />
-              <stop offset="100%" stopColor="#4a7fc4" />
-            </linearGradient>
-            <linearGradient id="views-area-gradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#7eb8e8" />
-              <stop offset="100%" stopColor="transparent" />
-            </linearGradient>
-          </defs>
         </svg>
+
+        {/* pontos + áreas de hover */}
+        {coords.map((c, i) => (
+          <div
+            key={`${c.label}-${i}`}
+            className="group absolute inset-y-0 -translate-x-1/2"
+            style={{ left: `${c.x}%`, width: `${100 / Math.max(n, 1)}%` }}
+          >
+            {/* guia vertical */}
+            <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-gold/25 opacity-0 transition-opacity group-hover:opacity-100" />
+            <span
+              className={`pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform group-hover:scale-150 ${
+                c.views > 0
+                  ? "h-2 w-2 border border-espresso bg-gold"
+                  : "h-1.5 w-1.5 bg-cream/20"
+              }`}
+              style={{ top: `${c.y}%` }}
+            />
+            <div
+              className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-lg border border-white/10 bg-[rgba(18,11,7,0.92)] px-2.5 py-1.5 text-[11px] hidden shadow-xl group-hover:block ${tipAlign(i, n)}`}
+              style={{ bottom: `calc(${100 - c.y}% + 10px)` }}
+            >
+              <p className="text-cream/55">{c.label}</p>
+              <p className="font-semibold tabular-nums text-gold">
+                {c.views.toLocaleString("pt-BR")} visita
+                {c.views === 1 ? "" : "s"}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* eixo X */}
+      <div className="relative mt-2 h-4 ml-10">
+        {coords.map((c, i) => (
+          <span
+            key={`${c.label}-${i}`}
+            className={`absolute top-0 whitespace-nowrap text-[10px] tabular-nums text-cream/45 ${
+              i === 0
+                ? ""
+                : i === n - 1
+                  ? "-translate-x-full"
+                  : "-translate-x-1/2"
+            } ${labelVisibility(i, n)}`}
+            style={{ left: `${c.x}%` }}
+          >
+            {c.label}
+          </span>
+        ))}
       </div>
     </div>
   );

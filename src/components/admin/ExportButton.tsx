@@ -1,6 +1,7 @@
 "use client";
 
 import { formatDateTimeBR } from "@/lib/timezone";
+import { Icon } from "./icons";
 
 export interface ReportRow {
   id: string;
@@ -14,6 +15,10 @@ export interface ReportRow {
   shipping_method: string | null;
   city: string;
   items: string;
+  /** "Site" ou "Manual · WhatsApp". */
+  origin?: string;
+  payment?: string;
+  notes?: string;
 }
 
 const STATUS: Record<string, string> = {
@@ -24,7 +29,7 @@ const STATUS: Record<string, string> = {
 };
 
 function csvEscape(v: string) {
-  if (/[";\n]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
+  if (/[";\r\n]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
   return v;
 }
 
@@ -41,6 +46,7 @@ export function ExportButton({
     const header = [
       "Pedido",
       "Data",
+      "Origem",
       "Cliente",
       "Telefone",
       "E-mail",
@@ -50,11 +56,14 @@ export function ExportButton({
       "Frete (R$)",
       "Forma de frete",
       "Total (R$)",
+      "Pagamento",
+      "Observações",
     ];
     const lines = rows.map((r) =>
       [
         r.id.slice(0, 8),
         formatDateTimeBR(r.created_at),
+        r.origin ?? "Site",
         r.customer_name,
         r.customer_phone,
         r.customer_email,
@@ -64,6 +73,8 @@ export function ExportButton({
         (r.shipping_cents / 100).toFixed(2).replace(".", ","),
         r.shipping_method ?? "",
         (r.total_cents / 100).toFixed(2).replace(".", ","),
+        r.payment ?? "",
+        r.notes ?? "",
       ]
         .map((c) => csvEscape(String(c ?? "")))
         .join(";")
@@ -83,9 +94,10 @@ export function ExportButton({
     <button
       onClick={exportCsv}
       disabled={rows.length === 0}
-      className="btn-ghost rounded-full px-4 py-2 text-sm disabled:opacity-40"
+      className="btn-ghost inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
     >
-      ⬇ {label}
+      <Icon name="download" className="h-4 w-4" />
+      {label}
     </button>
   );
 }

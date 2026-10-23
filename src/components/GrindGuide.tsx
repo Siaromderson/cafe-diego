@@ -1,136 +1,125 @@
-import type { ReactNode } from "react";
+import { Ornament } from "./Ornament";
+import { GrindSwipe } from "./GrindSwipe";
 
 type Method = {
   key: string;
   name: string;
   sub?: string;
   grind: string;
-  coarse: 1 | 2 | 3 | 4 | 5; // 1 = mais grossa ... 5 = mais fina
-  icon: ReactNode;
+  photo: string; // foto macro do pó nessa granulometria
 };
 
-const S = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.5,
-  strokeLinecap: "round" as const,
-  strokeLinejoin: "round" as const,
-};
-
-// Ícones minimalistas (24x24) para cada método de preparo.
-const IconPrensa = (
-  <svg viewBox="0 0 24 24" className="h-6 w-6">
-    <path d="M8 8h8v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8Z" {...S} />
-    <path d="M7 8h10M12 8V4m0 0h-2m2 0h2M8 12h8" {...S} />
-  </svg>
-);
-const IconCoadorPapel = (
-  <svg viewBox="0 0 24 24" className="h-6 w-6">
-    <path d="M5 5h14l-5 8v5h-4v-5L5 5Z" {...S} />
-    <path d="M8 5h8" {...S} />
-  </svg>
-);
-const IconCoador = (
-  <svg viewBox="0 0 24 24" className="h-6 w-6">
-    <path d="M6 6h12l-2 5H8L6 6Z" {...S} />
-    <path d="M9 11v3a3 3 0 0 0 6 0v-3" {...S} />
-    <path d="M8 20h8" {...S} />
-  </svg>
-);
-const IconMoka = (
-  <svg viewBox="0 0 24 24" className="h-6 w-6">
-    <path d="M9 4h6l-1 5h-4L9 4Z" {...S} />
-    <path d="M7 9h10l-1 9a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1L7 9Z" {...S} />
-    <path d="M17 11h2.5a1 1 0 0 1 1 1v2" {...S} />
-  </svg>
-);
-const IconEspresso = (
-  <svg viewBox="0 0 24 24" className="h-6 w-6">
-    <circle cx="10" cy="9" r="5" {...S} />
-    <path d="M14 12l7 4M10 14v4m-3 0h6" {...S} />
-  </svg>
-);
-
+// Da moagem mais grossa (1) à mais fina (5).
 const METHODS: Method[] = [
-  { key: "prensa", name: "Prensa Francesa", grind: "Grossa", coarse: 1, icon: IconPrensa },
-  { key: "papel", name: "Coador de papel", sub: "V60 / Chemex", grind: "Média", coarse: 2, icon: IconCoadorPapel },
-  { key: "coador", name: "Coador / Melitta", grind: "Média-fina", coarse: 3, icon: IconCoador },
-  { key: "moka", name: "Moka / Italiana", grind: "Fina", coarse: 4, icon: IconMoka },
-  { key: "espresso", name: "Espresso", grind: "Extrafina", coarse: 5, icon: IconEspresso },
+  { key: "prensa", name: "Prensa Francesa", grind: "Grossa", photo: "/fotos/grind-1.jpg" },
+  { key: "papel", name: "Coador de papel", sub: "V60 / Chemex", grind: "Média", photo: "/fotos/grind-2.jpg" },
+  { key: "coador", name: "Coador / Melitta", grind: "Média-fina", photo: "/fotos/grind-3.jpg" },
+  { key: "moka", name: "Moka / Italiana", grind: "Fina", photo: "/fotos/grind-4.jpg" },
+  { key: "espresso", name: "Espresso", grind: "Extrafina", photo: "/fotos/grind-5.jpg" },
 ];
 
-// Grade de "grãos moídos": quanto mais fina a moagem, menores e mais densos os pontos.
-const GRID = {
-  1: { cell: 13, r: 3.4 },
-  2: { cell: 10, r: 2.6 },
-  3: { cell: 8, r: 2.0 },
-  4: { cell: 6, r: 1.5 },
-  5: { cell: 4.2, r: 1.05 },
-} as const;
-
-function GrindSwatch({ coarse }: { coarse: Method["coarse"] }) {
-  const W = 64;
-  const H = 40;
-  const pad = 7;
-  const { cell, r } = GRID[coarse];
-  const cols = Math.max(1, Math.floor((W - 2 * pad) / cell));
-  const rows = Math.max(1, Math.floor((H - 2 * pad) / cell));
-  const offX = (W - cols * cell) / 2 + cell / 2;
-  const offY = (H - rows * cell) / 2 + cell / 2;
-  const dots: { cx: number; cy: number }[] = [];
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      dots.push({ cx: offX + x * cell, cy: offY + y * cell });
-    }
-  }
+function GrindHeader() {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-9 w-full" aria-hidden="true">
-      {dots.map((d, i) => (
-        <circle key={i} cx={d.cx} cy={d.cy} r={r} fill="rgba(231,201,135,0.75)" />
-      ))}
-    </svg>
+    <header className="mx-auto flex max-w-6xl flex-col gap-5 px-6 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p className="eyebrow">Guia de moagem</p>
+        <Ornament className="mt-3" />
+        <h2 className="font-display mt-2 text-4xl font-semibold leading-[1.05] text-cream sm:text-[3.5rem]">
+          Moagem <span className="italic text-gold">ideal</span> por método
+        </h2>
+      </div>
+      <p className="max-w-sm text-[15px] leading-relaxed text-cream/60">
+        A granulometria certa faz toda a diferença na extração. Da moagem
+        mais grossa à mais fina, segundo o seu preparo.
+      </p>
+    </header>
   );
 }
 
+function GrindScale({ className = "" }: { className?: string }) {
+  return (
+    <div className={`mx-auto flex max-w-6xl items-center gap-4 px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-cream/40 ${className}`}>
+      <span>Grossa</span>
+      <span className="h-px flex-1 bg-gradient-to-r from-cream/10 via-gold/40 to-cream/10" />
+      <span>Extrafina</span>
+    </div>
+  );
+}
+
+function GrindCard({ m, i, className = "" }: { m: Method; i: number; className?: string }) {
+  return (
+    <article className={`glass frame group flex flex-col overflow-hidden rounded-3xl p-3 ${className}`}>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={m.photo}
+          alt={`Café moído na granulometria ${m.grind.toLowerCase()}`}
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+        />
+        <span className="glass-soft absolute right-3 top-3 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-cream">
+          {m.grind}
+        </span>
+      </div>
+      <div className="flex items-baseline justify-between gap-3 px-3 pb-3 pt-5">
+        <div>
+          <h3 className="font-display text-2xl text-cream">{m.name}</h3>
+          <p className="mt-1 min-h-5 text-[12px] uppercase tracking-[0.12em] text-cream/45">
+            {m.sub ?? "\u00a0"}
+          </p>
+        </div>
+        <span className="font-display text-3xl italic text-gold/40 [font-variant-numeric:lining-nums]">
+          {i + 1}
+        </span>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Guia de moagem. Desktop: trilho horizontal levado pela rolagem vertical (a
+ * direção do trilho É a escala, da moagem mais grossa à mais fina). Celular e
+ * tablet: carrossel de arrastar com dica, contador e barra de progresso —
+ * no toque, arrastar para o lado é o gesto natural.
+ */
 export function GrindGuide() {
   return (
-    <section id="moagem" className="mx-auto max-w-6xl px-6 py-20">
-      <header className="mb-12 text-center">
-        <p className="text-xs uppercase tracking-[0.4em] text-gold/80">
-          Do grão à xícara
-        </p>
-        <h2 className="font-display mt-2 text-4xl font-semibold sm:text-5xl">
-          Moagem <span className="gold-text">ideal</span> por método
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-sm text-cream/60">
-          A granulometria certa faz toda a diferença na extração. Da moagem mais
-          grossa à mais fina, segundo o seu preparo.
-        </p>
-        <div className="gold-hairline mx-auto mt-5 w-40" />
-      </header>
+    <div id="moagem" className="scroll-mt-24">
+      {/* celular / tablet */}
+      <section data-fx-fundo="#140c07" className="py-20 lg:hidden">
+        <GrindHeader />
+        <GrindScale className="mt-8" />
+        <div className="mt-8">
+          <GrindSwipe>
+            {METHODS.map((m, i) => (
+              <GrindCard key={m.key} m={m} i={i} />
+            ))}
+          </GrindSwipe>
+        </div>
+      </section>
 
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {METHODS.map((m) => (
-          <div
-            key={m.key}
-            className="glass card-hover flex flex-col items-center rounded-2xl p-5 text-center"
-          >
-            <span className="text-gold">{m.icon}</span>
-            <h3 className="font-display mt-3 text-lg text-cream">{m.name}</h3>
-            {m.sub && (
-              <p className="text-xs uppercase tracking-widest text-cream/45">
-                {m.sub}
-              </p>
-            )}
-            <div className="mt-4 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-              <GrindSwatch coarse={m.coarse} />
+      {/* desktop */}
+      <section
+        data-fx-fixa
+        data-fx-altura="2.6"
+        data-fx-fundo="#140c07"
+        className="relative hidden h-[260vh] lg:block"
+      >
+        <div className="fx-palco">
+          <div className="w-full min-w-0">
+            <GrindHeader />
+            <GrindScale className="mt-8" />
+            <div
+              data-fx="trilho"
+              className="grind-rail mt-8 w-full min-w-0 gap-5 px-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))]"
+            >
+              {METHODS.map((m, i) => (
+                <GrindCard key={m.key} m={m} i={i} className="w-[320px] shrink-0" />
+              ))}
             </div>
-            <span className="mt-3 rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-gold">
-              {m.grind}
-            </span>
           </div>
-        ))}
-      </div>
-    </section>
+        </div>
+      </section>
+    </div>
   );
 }
