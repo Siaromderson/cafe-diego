@@ -12,6 +12,7 @@ import { isManual, originLabel, paymentLabel } from "@/lib/order-origin";
 import { Icon } from "./icons";
 import { Expandable } from "./Expandable";
 import { formatPhone } from "@/lib/phone";
+import { pickupTextFromOrder } from "@/lib/pickup";
 
 const STATUS_BADGE: Record<
   string,
@@ -109,7 +110,11 @@ export function OrderCard({ o }: { o: OrderRow }) {
   const items = o.order_items ?? [];
   const qty = items.reduce((n, it) => n + (it.qty ?? 0), 0);
   const pickup = o.shipping_method === PICKUP_KEY;
-  const hasAddress = Boolean(addr.street || addr.district || addr.cep);
+  const pickupPlace = pickup ? pickupTextFromOrder(o.address_json) : "";
+  // Pedidos antigos de retirada podem ter guardado o endereço do cliente:
+  // ele não é o destino, então não aparece aqui.
+  const hasAddress =
+    !pickup && Boolean(addr.street || addr.district || addr.cep);
   const pay = paymentLabel(o.payment_method);
 
   const name = o.customer_name || "Cliente";
@@ -203,7 +208,7 @@ export function OrderCard({ o }: { o: OrderRow }) {
 
         <div className="min-w-0">
           <p className={colLabel}>
-            Entrega
+            {pickup ? "Retirada" : "Entrega"}
             {o.delivery_eta && (
               <span className="font-normal normal-case tracking-normal text-cream/35">
                 {" "}
@@ -234,7 +239,9 @@ export function OrderCard({ o }: { o: OrderRow }) {
             <p className="flex gap-2 text-sm text-cream/80">
               <Icon name={pickup ? "store" : "mapPin"} className="mt-0.5 h-3.5 w-3.5 text-cream/40" />
               <span>
-                {pickup ? "Retirada no local" : "Endereço não informado"}
+                {pickup
+                  ? pickupPlace || "Retirada no local"
+                  : "Endereço não informado"}
                 {!pickup && addr.city ? ` · ${addr.city}` : ""}
               </span>
             </p>
