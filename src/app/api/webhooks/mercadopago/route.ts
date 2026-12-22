@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
     .update(update)
     .match({ reference_id: referenceId })
     .neq("status", "paid")
-    .select("id, reference_id, customer_name, customer_phone, total_cents, shipping_method");
+    .select("id, reference_id, customer_name, customer_phone, total_cents, shipping_method, address_json");
 
   const paidNow = changed?.[0];
   if (status === "paid" && paidNow) {

@@ -30,6 +30,8 @@ export interface CreatePreferenceInput {
   items: MpItem[];
   /** "pix" | "debit" | "credit" — restringe os meios na tela do Mercado Pago. */
   payMethod?: string;
+  /** Ponto de retirada, para a página de sucesso mostrar o endereço. */
+  pickupPoint?: string;
   /**
    * URL pública da loja (ex.: https://cafe-diego.vercel.app), usada nas
    * back_urls e no webhook. Calculada a partir da requisição para não
@@ -98,6 +100,10 @@ export async function createMercadoPagoPreference(
   const base = (input.baseUrl || env.siteUrl).replace(/\/+$/, "");
   const isPublicHttps = /^https:\/\//.test(base);
 
+  const successUrl =
+    `${base}/checkout/sucesso?order=${input.referenceId}` +
+    (input.pickupPoint ? `&retirada=${input.pickupPoint}` : "");
+
   const body: Record<string, unknown> = {
     external_reference: input.referenceId,
     items: input.items.map((i) => ({
@@ -117,8 +123,8 @@ export async function createMercadoPagoPreference(
     },
     payment_methods: paymentMethodsFor(input.payMethod),
     back_urls: {
-      success: `${base}/checkout/sucesso?order=${input.referenceId}`,
-      pending: `${base}/checkout/sucesso?order=${input.referenceId}`,
+      success: successUrl,
+      pending: successUrl,
       failure: `${base}/checkout/cancelado?order=${input.referenceId}`,
     },
     notification_url: `${base}/api/webhooks/mercadopago`,
