@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
+import { findPickupPoint } from "@/lib/pickup";
 
 export default async function SuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ order?: string; sim?: string }>;
+  searchParams: Promise<{ order?: string; sim?: string; retirada?: string }>;
 }) {
-  const { order, sim } = await searchParams;
+  const { order, sim, retirada } = await searchParams;
+  const pickup = findPickupPoint(retirada);
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center">
       <BrandMark />
@@ -26,10 +28,18 @@ export default async function SuccessPage({
           Pedido confirmado!
         </h1>
         <p className="mt-3 text-cream/70">
-          Recebemos seu pedido{order ? ` #${order.slice(0, 8)}` : ""}. Vamos
-          preparar tudo e entregar em Campo Grande em até 24h. Você recebe
-          novidades pelo WhatsApp.
+          Recebemos seu pedido{order ? ` #${order.slice(0, 8)}` : ""}.{" "}
+          {pickup
+            ? "Espere nosso aviso no WhatsApp de que está pronto antes de ir buscar."
+            : "Vamos preparar tudo e entregar em Campo Grande em até 24h. Você recebe novidades pelo WhatsApp."}
         </p>
+        {pickup && (
+          <p className="mt-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-cream/80">
+            Retirada: <strong className="text-cream">{pickup.name}</strong>
+            <br />
+            {pickup.address}
+          </p>
+        )}
         {sim && (
           <p className="mt-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-2 text-xs text-gold">
             Modo demonstração — pagamento simulado (chaves do Mercado Pago

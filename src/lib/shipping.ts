@@ -110,7 +110,7 @@ export async function getShippingConfig(): Promise<ShippingConfig> {
       key: PICKUP_KEY,
       label: "Retirar no local",
       cents: 0,
-      eta: "Retire quando quiser, sem custo",
+      eta: "Você escolhe o ponto de retirada, sem custo",
     },
     {
       key: DELIVERY_KEY,
