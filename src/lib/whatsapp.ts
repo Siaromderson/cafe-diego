@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "./supabase/server";
 import { getContent } from "./content";
 import { isPickup } from "./shipping";
 import { DELIVERY_QUOTE_KEY } from "./shipping-city";
+import { pickupTextFromOrder } from "./pickup";
 import { T } from "./tables";
 
 /**
@@ -84,6 +85,8 @@ export interface PaidOrderInfo {
   customer_phone?: string | null;
   total_cents?: number | null;
   shipping_method?: string | null;
+  /** Endereço de entrega ou, na retirada, o ponto escolhido. */
+  address_json?: unknown;
 }
 
 /** Momento do aviso: pedido recém-criado (aguardando pagamento) ou já pago. */
@@ -129,10 +132,10 @@ export async function notifyStoreOrder(
   }
 
   const entrega = isPickup(order.shipping_method)
-    ? "Retirada no local"
+    ? `*Retirada:* ${pickupTextFromOrder(order.address_json) || "no local (ponto não informado)"}`
     : order.shipping_method === DELIVERY_QUOTE_KEY
-      ? "Entrega · frete A COMBINAR (fora de Campo Grande)"
-      : "Entrega";
+      ? "*Entrega:* Entrega · frete A COMBINAR (fora de Campo Grande)"
+      : "*Entrega:* Entrega";
   const cliente = order.customer_name?.trim() || "—";
   const fone = order.customer_phone?.trim();
 
@@ -141,7 +144,7 @@ export async function notifyStoreOrder(
     `*Pedido:* ${order.reference_id}\n` +
     `*Cliente:* ${cliente}${fone ? ` (${fone})` : ""}\n` +
     `*Total:* ${formatBRL(order.total_cents ?? 0)}\n` +
-    `*Entrega:* ${entrega}` +
+    entrega +
     itemsLine;
 
   return sendWhatsappText(storeNumber, text);

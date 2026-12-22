@@ -13,6 +13,7 @@ import {
 import { notifyStoreOrderPlaced } from "@/lib/whatsapp";
 import { feeCentsForPct } from "@/lib/payments";
 import { isValidBrazilPhone, phoneForSubmit } from "@/lib/phone";
+import { findPickupPoint, toPickupSnapshot } from "@/lib/pickup";
 import { T } from "@/lib/tables";
 
 interface CheckoutBody {
@@ -28,6 +29,8 @@ interface CheckoutBody {
   };
   items: { id: string; qty: number }[];
   shippingMethod?: string;
+  /** Id do ponto de retirada (obrigatório quando shippingMethod = pickup). */
+  pickupPoint?: string;
   paymentMethod?: string;
 }
 
@@ -55,6 +58,7 @@ export async function POST(req: NextRequest) {
 
   const { customer, address, items, shippingMethod, paymentMethod } = body;
   const pickup = isPickup(shippingMethod);
+  const pickupPoint = pickup ? findPickupPoint(body.pickupPoint) : undefined;
   // E-mail e CPF não são mais pedidos no checkout — ficam opcionais.
   const customerEmail = customer?.email?.trim() || "";
   const customerCpf = customer?.cpf?.trim() || "";
@@ -75,6 +79,16 @@ export async function POST(req: NextRequest) {
   if (!pickup && (!address?.cep || !address?.street || !address?.number)) {
     return NextResponse.json(
       { error: "Endereço incompleto." },
+      { status: 400 }
+    );
+  }
+  // Sem o ponto escolhido a loja não sabe onde o cliente vai aparecer.
+  if (pickup && !pickupPoint) {
+    return NextResponse.json(
+      {
+        error:
+          "Escolha onde você quer retirar o pedido. Se as opções não aparecerem, atualize a página.",
+      },
       { status: 400 }
     );
   }
@@ -130,6 +144,9 @@ export async function POST(req: NextRequest) {
   // Entrega em até 24h; retirada no local fica disponível no mesmo dia.
   const eta = new Date();
   eta.setDate(eta.getDate() + 1);
+
+  // Retirada grava o ponto escolhido; entrega grava o endereço do cliente.
+  const orderAddress = pickupPoint ? toPickupSnapshot(pickupPoint) : address;
 
   // ---- Cria o pedido ----
   let orderId = referenceId;
@@ -190,7 +207,7 @@ export async function POST(req: NextRequest) {
         customer_phone: customerPhone,
         customer_cpf: customerCpf,
         customer_email: customerEmail,
-        address_json: address,
+        address_json: orderAddress,
         delivery_eta: eta.toISOString().slice(0, 10),
       })
       .select("id")
@@ -243,6 +260,7 @@ export async function POST(req: NextRequest) {
       customer_phone: customerPhone,
       total_cents: totalCents,
       shipping_method: shippingMethodStored,
+      address_json: orderAddress,
     }).catch(() => {});
   }
 
@@ -284,6 +302,7 @@ export async function POST(req: NextRequest) {
         referenceId,
         baseUrl,
         payMethod: chosenPay.key,
+        pickupPoint: pickupPoint?.id,
         payer: {
           name: customer.name,
           email: customerEmail,
@@ -331,7 +350,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       orderId,
       simulated: true,
-      paymentUrl: `${baseUrl}/checkout/sucesso?order=${orderId}&sim=1`,
+      paymentUrl: `${baseUrl}/checkout/sucesso?order=${orderId}&sim=1${
+        pickupPoint ? `&retirada=${pickupPoint.id}` : ""
+      }`,
     });
   }
 

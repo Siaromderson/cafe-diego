@@ -17,6 +17,7 @@ import {
   DELIVERY_QUOTE_KEY,
   QUOTE_LABEL,
 } from "@/lib/shipping-city";
+import { PICKUP_POINTS } from "@/lib/pickup";
 
 interface ShipOption {
   key: string;
@@ -89,6 +90,9 @@ export default function CheckoutPage() {
   const [outDeliveryCents, setOutDeliveryCents] = useState<number | null>(null);
   // Padrão: retirar no local (sem custo). Entrega é a opção secundária.
   const [shipMethod, setShipMethod] = useState<string>(PICKUP_KEY);
+  // Ponto de retirada: começa vazio de propósito, para a pessoa escolher e
+  // não ir ao endereço errado.
+  const [pickupPoint, setPickupPoint] = useState<string>("");
   const [payMethods, setPayMethods] = useState<PayMethod[]>([]);
   const [payMethod, setPayMethod] = useState<string>("pix");
 
@@ -240,6 +244,7 @@ export default function CheckoutPage() {
   }
 
   const isPickup = shipMethod === PICKUP_KEY;
+  const selectedPickup = PICKUP_POINTS.find((p) => p.id === pickupPoint);
   // Frete pela opção escolhida: retirada é grátis; entrega em Campo Grande usa o
   // valor do painel (padrão R$ 15, ou grátis se zerado); "Entrega a combinar"
   // (fora de CG) usa o valor do painel, ou fica "A combinar" quando não há valor
@@ -270,6 +275,10 @@ export default function CheckoutPage() {
     }
     if (!isValidBrazilPhone(form.phone)) {
       setError("Telefone inválido. Digite o WhatsApp com DDD ou só o número.");
+      return;
+    }
+    if (isPickup && !pickupPoint) {
+      setError("Escolha onde você quer retirar o pedido.");
       return;
     }
     if (!isPickup) {
@@ -303,6 +312,7 @@ export default function CheckoutPage() {
           },
           items: lines.map((l) => ({ id: l.product.id, qty: l.qty })),
           shippingMethod: shipMethod,
+          pickupPoint: isPickup ? pickupPoint : undefined,
           paymentMethod: payMethod,
         }),
       });
@@ -535,10 +545,45 @@ export default function CheckoutPage() {
           )}
 
           {isPickup && (
-            <p className="mt-3 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-cream/80">
-              Você retira no local, sem custo de entrega. 🛍️ Avisamos no
-              WhatsApp quando estiver pronto.
-            </p>
+            <fieldset className="mt-7">
+              <legend className="font-display text-lg text-gold">
+                Onde você quer retirar?
+              </legend>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {PICKUP_POINTS.map((p) => (
+                  <label
+                    key={p.id}
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm transition-colors ${
+                      pickupPoint === p.id
+                        ? "border-gold/60 bg-gold/10 text-cream"
+                        : "border-white/12 bg-white/5 text-cream/80 hover:border-gold/40"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="pickup-point"
+                      className="mt-1 accent-gold"
+                      checked={pickupPoint === p.id}
+                      disabled={Boolean(paymentSession)}
+                      onChange={() => {
+                        setPickupPoint(p.id);
+                        setError(null);
+                      }}
+                    />
+                    <span>
+                      <span className="block">{p.name}</span>
+                      <span className="mt-0.5 block text-xs text-cream/60">
+                        {p.address}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-3 text-sm text-cream/70">
+                Antes de sair de casa, espere nosso aviso no WhatsApp de que o
+                pedido está pronto.
+              </p>
+            </fieldset>
           )}
 
           {/* Forma de pagamento */}
@@ -596,7 +641,9 @@ export default function CheckoutPage() {
               onApproved={() => {
                 clear();
                 router.push(
-                  `/checkout/sucesso?order=${paymentSession.referenceId}`
+                  `/checkout/sucesso?order=${paymentSession.referenceId}${
+                    isPickup && pickupPoint ? `&retirada=${pickupPoint}` : ""
+                  }`
                 );
               }}
               onError={(message) => setError(message)}
@@ -630,7 +677,9 @@ export default function CheckoutPage() {
           <div className="mt-2 flex justify-between text-sm text-cream/70">
             <span>
               {isPickup
-                ? "Retirada no local"
+                ? `Retirada${
+                    selectedPickup ? ` · ${selectedPickup.name}` : " no local"
+                  }`
                 : isOutbound
                   ? "Entrega (fora de Campo Grande)"
                   : "Entrega"}
